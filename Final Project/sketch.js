@@ -45,13 +45,18 @@ function setup() {
   replayButton.style("padding", "10px 32px");
   replayButton.style("cursor", "pointer");
 
-  // Center Replay button
+  // Responsive Canvas Style
   canvas.style("display", "block");
+  canvas.style("width", "100%");
+  canvas.style("max-width", "800px");
+  canvas.style("height", "auto");
+  canvas.style("margin", "0 auto");
+
+  // Center Replay button
   replayButton.style("display", "block");
   replayButton.style("margin", "10px auto");
 
-  // Center canvas and match background
-  canvas.style("margin", "0 auto");
+  // Match canvas to background
   document.body.style.backgroundColor = "#0f0a19";
 }
 
@@ -290,7 +295,8 @@ function drawInstructions() {
         text("Click the heart to help it grow.",
             width / 2, height - 30);
     } else if (countGivenFragments() === fragmentCount) {
-        fill(255, 225, 175);
+        var textGlow = 210 + sin(frameCount * 0.05) * 45;
+        fill(255, 225, 175, textGlow)
         textSize(26);
         textStyle(BOLD);
 
