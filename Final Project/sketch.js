@@ -1,3 +1,4 @@
+// variables
 var heartSize = 150;
 var pulseAmount = 10;
 var pulseSpeed = 0.1;
@@ -13,8 +14,8 @@ var fragmentSpeedY = [];
 
 var fragmentSize = [];
 var fragmentColors = [];
-
-var fragmentCount = 30;
+var fragmentGiven = [];
+var fragmentCount = 12;
 
 var fragmentFriction = 0.98;
 
@@ -30,8 +31,28 @@ var recipientSize = 60;
 
 var selectedFragment = -1;
 
+// setup the canvas
 function setup() {
-  createCanvas(800, 600);
+  var canvas = createCanvas(800, 600);
+
+  var replayButton = createButton("Replay: Press R");
+  replayButton.mousePressed(resetArtwork);
+
+  replayButton.style("background-color", "#a21939");
+  replayButton.style("color", "rgb(251, 251, 251)");
+  replayButton.style("border-radius", "8px");
+  replayButton.style("border", "none");
+  replayButton.style("padding", "10px 32px");
+  replayButton.style("cursor", "pointer");
+
+  // Center Replay button
+  canvas.style("display", "block");
+  replayButton.style("display", "block");
+  replayButton.style("margin", "10px auto");
+
+  // Center canvas and match background
+  canvas.style("margin", "0 auto");
+  document.body.style.backgroundColor = "#0f0a19";
 }
 
 function draw() {
@@ -49,6 +70,9 @@ function draw() {
         var remainingPulse = sin(frameCount * pulseSpeed) * remainingPulseAmount;
         drawHeart(width / 2, height / 2, remainingHeartSize + remainingPulse);
     }
+
+    drawTitle();
+    drawInstructions();
 }
 
 function drawHeart(x, y, size, heartColor = color(220, 40, 80)) {
@@ -80,7 +104,12 @@ function mousePressed() {
             var recipient = getClickedRecipient();
 
             if (recipient !== -1) {
-                console.log("Giving fragment " + selectedFragment + " to recipient " + recipient);
+                console.log("Giving fragment " + selectedFragment + " to recipient " + recipient);                
+                fragmentGiven[selectedFragment] = true;
+                recipientPieces[recipient]++;
+                console.log("Gifted:", countGivenFragments(), "of", fragmentCount);
+                console.log(recipientPieces);
+                selectedFragment = -1;              
                 return;
             }
     }
@@ -113,7 +142,8 @@ function shatterHeart() {
         fragmentSpeedX[i] = random(-5, 5);
         fragmentSpeedY[i] = random(-5, 5);
 
-        fragmentSize[i] = random(10, 30);
+        fragmentSize[i] = random(20, 35);
+        fragmentGiven[i] = false;
 
         fragmentColors[i] = color(
             random(150,255),
@@ -131,6 +161,7 @@ function drawFragment(x, y, size, fragmentColor, isSelected = false) {
         noStroke();
     }
 
+    fill(fragmentColor)
     beginShape();
 
     vertex(x - size / 2, y - size / 3);
@@ -143,13 +174,15 @@ function drawFragment(x, y, size, fragmentColor, isSelected = false) {
 
 function drawFragments() {
     for (var i = 0; i < fragmentCount; i++) {
-        drawFragment(
+        if (!fragmentGiven[i]) {
+            drawFragment(
             fragmentX[i],
             fragmentY[i],
             fragmentSize[i],
             fragmentColors[i],
             i === selectedFragment
-        );
+            );
+        }
     }
 }
 
@@ -164,9 +197,33 @@ function moveFragments() {
 
 function drawRecipientHearts() {
     for (var i = 0; i < recipientX.length; i++) {
-        drawHeart(recipientX[i], recipientY[i], recipientSize, color(75, 32, 56));
+        var redValue = min(255, 75 + recipientPieces[i] * 60);
+        var currentSize = min(120, recipientSize + recipientPieces[i] * 15);
+        var recipientPulse = 0;
+
+        if (recipientPieces[i] > 0) {
+            recipientPulse = sin(frameCount * pulseSpeed) * 5;
+            var glowAlpha = min(60, recipientPieces[i] * 10);
+        
+            for (var g = 1; g <= 5; g++) {
+                drawHeart(
+                    recipientX[i],
+                    recipientY[i],
+                    currentSize + recipientPulse + g * 5,
+                    color(redValue, 32, 56, glowAlpha)
+                );    
+            }
+        }
+
+        drawHeart(
+            recipientX[i],
+            recipientY[i],
+            currentSize + recipientPulse,
+            color(redValue, 32, 56)
+        );
     }
 }
+
 
 function selectFragment() {
     selectedFragment = -1;
@@ -177,7 +234,7 @@ function selectFragment() {
             fragmentX[i], fragmentY[i]
         );
 
-        if (distance < fragmentSize[i] / 2) {
+        if (!fragmentGiven[i] && distance < fragmentSize[i] / 2) {
             selectedFragment = i;
             console.log("Selected fragment: " + i);
         }
@@ -186,14 +243,78 @@ function selectFragment() {
 
 function getClickedRecipient() {
     for (var i = 0; i < recipientX.length; i++) {
+        var currentSize = min(120, recipientSize + recipientPieces[i] * 15);
         var distance = dist(
             mouseX, mouseY,
             recipientX[i], recipientY[i]
         );
 
-        if (distance < recipientSize * 0.65) {
+        if (distance < currentSize * 0.65) {
             return i;
         }
     }
     return -1;
+}
+
+function resetArtwork() {
+    isBroken = false;
+    heartSize = 150;
+    selectedFragment = -1;
+
+    for (var i = 0; i < recipientPieces.length; i++) {
+        recipientPieces[i] = 0;
+    }
+}
+
+function keyPressed() {
+    if (key === 'r' || key === 'R') {
+        resetArtwork();
+    }
+}
+
+function drawTitle() {
+    fill(245, 220, 228);
+    noStroke();
+    textSize(30);
+    textAlign(CENTER, CENTER);
+    text("Pieces of a Heart", width / 2, 35);
+}
+
+function drawInstructions() {
+    fill(200, 175, 190);
+    noStroke();
+    textSize(16);
+    textAlign(CENTER, CENTER);
+
+    if (!isBroken) {
+        text("Click the heart to help it grow.",
+            width / 2, height - 30);
+    } else if (countGivenFragments() === fragmentCount) {
+        fill(255, 225, 175);
+        textSize(26);
+        textStyle(BOLD);
+
+        text("Even a broken heart has love to give.",
+            width / 2, height - 30);
+
+        textStyle(NORMAL);
+    } else if (selectedFragment !== -1) {
+        text("Choose a heart to give your piece to.",
+            width / 2, height - 30);
+    } else {
+        text("Select a piece of the heart.",
+            width / 2, height - 30);
+    }
+}
+
+function countGivenFragments() {
+    var count = 0;
+
+    for (var i = 0; i < fragmentCount; i++) {
+        if (fragmentGiven[i] === true) {
+            count++;
+        }
+    }
+
+    return count;
 }
